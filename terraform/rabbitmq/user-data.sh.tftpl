@@ -1,0 +1,30 @@
+#!/bin/bash
+# Arranque de la EC2 de RabbitMQ: instala Docker + Compose y levanta el
+# clúster de 2 nodos con el MISMO docker-compose.yml de la carpeta rabbitmq/.
+set -euxo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+# Alias para poder usar también el comando clásico "docker-compose".
+ln -sf /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose
+
+DIR=/opt/talleres360-rabbitmq
+mkdir -p "$DIR"
+echo '${compose_b64}' | base64 -d > "$DIR/docker-compose.yml"
+echo '${conf_b64}' | base64 -d > "$DIR/rabbitmq.conf"
+cat > "$DIR/.env" <<ENV
+RABBITMQ_USER=${usuario}
+RABBITMQ_PASS=${clave}
+RABBITMQ_COOKIE=${cookie}
+ENV
+chmod 600 "$DIR/.env"
+chown -R ec2-user:ec2-user "$DIR"
+
+cd "$DIR"
+docker compose up -d

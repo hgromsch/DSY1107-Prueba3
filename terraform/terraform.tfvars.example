@@ -1,0 +1,13 @@
+estudiante = "reemplaza-con-tu-apellido-o-grupo"
+
+# Pon esto en false si terraform apply falla con "RouteAlreadyExists" en
+# aws_route.salida_a_internet: significa que tu VPC por defecto ya trae la
+# ruta 0.0.0.0/0 (pasa en algunas cuentas de AWS Academy).
+# crear_ruta_internet = false
+
+# Sobrescribe estos valores por defecto solo si lo necesitas; NO subas este
+# archivo con contraseñas reales a un repositorio público (terraform.tfvars
+# ya está en .gitignore).
+# db_password             = "..."
+# usuario_demo_password   = "..."
+# aprobador_demo_password = "..."

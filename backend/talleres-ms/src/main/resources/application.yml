@@ -1,0 +1,108 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: talleres-ms
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:talleres360;DB_CLOSE_DELAY=-1}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      # Pool FIJO (minimum-idle = maximum-pool-size): con minimum-idle < max,
+      # Hikari cierra las conexiones "de más" tras idle-timeout y las vuelve a
+      # crear casi todas juntas -> el siguiente /actuator/health puede quedar
+      # esperando una conexión nueva y agotar el healthcheck de ECS. Con el
+      # pool fijo no hay conexiones "de más" que evacuar: nunca se dispara esa
+      # recreación en masa (esto es lo que causaba el 503 intermitente).
+      maximum-pool-size: 5
+      minimum-idle: 5
+      # 10 min: recicla las conexiones antes de que un NAT/security group las
+      # corte en silencio por inactividad (complementa tcpKeepAlive en la URL).
+      max-lifetime: 600000
+      connection-timeout: 10000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # https://cognito-idp.<region>.amazonaws.com/<user_pool_id> -> lo entrega
+          # "terraform output -raw env_backend" al desplegar cognito.tf
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+
+  # --- Conexión al clúster RabbitMQ (2 nodos, ver rabbitmq/docker-compose.yml) ---
+  rabbitmq:
+    # Lista de nodos: si rabbitmq-1 no responde, el cliente se conecta a rabbitmq-2.
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin123}
+    # El broker confirma (ack/nack) cada publicación y devuelve los mensajes
+    # que no pudo enrutar a ninguna cola (ManejadorMensajesNoEntregados).
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        # ACK explícito: cada consumidor decide ack / nack (ver ConsumidorConAck).
+        acknowledge-mode: manual
+        prefetch: 5
+        default-requeue-rejected: false
+
+# --- Nombres de exchanges, colas y routing keys: ÚNICO lugar donde se definen ---
+# Las clases de negocio no conocen ninguno de estos nombres; los usan solo
+# RabbitMQConfig (declaración), PublicadorEventos (envío) y los @RabbitListener.
+mensajeria:
+  exchanges:
+    eventos: talleres360.eventos           # topic  - eventos de dominio
+    documentos: talleres360.documentos     # direct - generación de documentos
+    dead-letter: talleres360.dlx           # direct - destino de mensajes fallidos
+  routing-keys:
+    solicitud-creada: solicitud.creada
+    solicitud-aprobada: solicitud.aprobada
+    solicitud-rechazada: solicitud.rechazada
+    taller-publicado: taller.publicado
+    comprobante-inscripcion: comprobante.inscripcion
+    no-enrutable: no-enrutable
+  colas:
+    auditoria:
+      nombre: talleres360.auditoria
+      patron: "#"                          # recibe TODOS los eventos del topic
+      dlq: talleres360.auditoria.dlq
+      dlq-routing-key: auditoria
+    no-enrutables:
+      nombre: talleres360.no-enrutables.dlq
+  politica:
+    max-entregas: 3                        # x-delivery-limit de las colas quorum
+    dlq-ttl-ms: 604800000                  # 7 días de retención en las DLQ
+    dlq-max-length: 10000
+
+security:
+  cognito:
+    allowed-client-id: ${COGNITO_CLIENT_ID:placeholder-client-id}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    # El healthcheck de ECS no debe matar la task si RabbitMQ está caído:
+    # la API REST sigue funcionando y los eventos se registran como fallidos.
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    cl.duoc.talleres360: INFO

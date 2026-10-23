@@ -1,0 +1,37 @@
+name: frontend-deploy
+
+# Igual que backend-deploy: manual, con las credenciales temporales del lab
+# activo como secrets. Requiere que terraform apply ya se haya ejecutado
+# (backend-deploy o localmente) para que existan Amplify y el API Gateway.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_DEFAULT_REGION: us-east-1
+      TF_VAR_estudiante: ${{ vars.TF_VAR_ESTUDIANTE }}
+      TF_VAR_db_password: ${{ secrets.TF_VAR_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: terraform init (sin apply: solo lee outputs de un apply previo)
+        working-directory: terraform
+        run: terraform init
+
+      - name: Publicar el front en Amplify
+        run: |
+          chmod +x terraform/scripts/deploy-frontend.sh
+          terraform/scripts/deploy-frontend.sh

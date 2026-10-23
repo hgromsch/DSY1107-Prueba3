@@ -1,0 +1,12 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+crash.log
+.build/
+# .terraform.lock.hcl SÍ se versiona
+*.bak
+
+# Plan binario de terraform
+plan.out

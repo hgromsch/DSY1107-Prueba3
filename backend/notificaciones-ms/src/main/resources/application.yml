@@ -1,0 +1,88 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: notificaciones-ms
+  datasource:
+    # En AWS usa la misma instancia RDS que talleres-ms, con tablas propias
+    # (notificaciones, comprobantes): ningún servicio lee las tablas del otro.
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:notificaciones;DB_CLOSE_DELAY=-1}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 5
+      max-lifetime: 600000
+      connection-timeout: 10000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin123}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 5
+        default-requeue-rejected: false
+
+# --- Nombres de exchanges, colas y routing keys: ÚNICO lugar donde se definen ---
+mensajeria:
+  exchanges:
+    eventos: talleres360.eventos           # topic
+    documentos: talleres360.documentos     # direct
+    dead-letter: talleres360.dlx           # direct
+  routing-keys:
+    comprobante-emitido: comprobante.emitido
+    no-enrutable: no-enrutable
+  colas:
+    notificaciones:
+      nombre: talleres360.notificaciones
+      patron: "solicitud.*"                # creada | aprobada | rechazada (topic)
+      dlq: talleres360.notificaciones.dlq
+      dlq-routing-key: notificaciones
+    comprobantes:
+      nombre: talleres360.comprobantes
+      patron: comprobante.inscripcion      # routing key exacta (direct)
+      dlq: talleres360.comprobantes.dlq
+      dlq-routing-key: comprobantes
+    no-enrutables:
+      nombre: talleres360.no-enrutables.dlq
+  politica:
+    max-entregas: 3
+    dlq-ttl-ms: 604800000
+    dlq-max-length: 10000
+
+security:
+  cognito:
+    allowed-client-id: ${COGNITO_CLIENT_ID:placeholder-client-id}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    cl.duoc.talleres360: INFO

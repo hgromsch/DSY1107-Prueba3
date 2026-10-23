@@ -1,0 +1,76 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: rabbit-admin-ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin123}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+mensajeria:
+  # API HTTP del plugin de management: se usa solo para LISTAR (colas,
+  # exchanges, bindings, nodos). Crear y eliminar se hace por AMQP con RabbitAdmin.
+  management:
+    url: ${RABBITMQ_MANAGEMENT_URL:http://localhost:15672}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin123}
+  exchanges:
+    dead-letter: talleres360.dlx
+  routing-keys:
+    no-enrutable: no-enrutable
+  colas:
+    no-enrutables:
+      nombre: talleres360.no-enrutables.dlq
+  # Topología de la que depende el sistema: la API no permite eliminarla
+  # (responde 409). Son los mismos nombres de los application.yml de
+  # talleres-ms y notificaciones-ms.
+  recursos-protegidos:
+    - talleres360.eventos
+    - talleres360.documentos
+    - talleres360.dlx
+    - talleres360.auditoria
+    - talleres360.auditoria.dlq
+    - talleres360.notificaciones
+    - talleres360.notificaciones.dlq
+    - talleres360.comprobantes
+    - talleres360.comprobantes.dlq
+    - talleres360.no-enrutables.dlq
+  politica:
+    max-mensajes-reproceso: 500
+    # Deben coincidir con talleres-ms / notificaciones-ms: RabbitMQ rechaza
+    # (PRECONDITION_FAILED) redeclarar una cola con argumentos distintos.
+    dlq-ttl-ms: 604800000
+    dlq-max-length: 10000
+
+security:
+  cognito:
+    allowed-client-id: ${COGNITO_CLIENT_ID:placeholder-client-id}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    cl.duoc.talleres360: INFO
