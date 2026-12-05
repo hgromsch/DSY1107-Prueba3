@@ -27,7 +27,7 @@ jobs:
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
 
-      - name: terraform init (sin apply: solo lee outputs de un apply previo)
+      - name: "terraform init (sin apply: solo lee outputs de un apply previo)"
         working-directory: terraform
         run: terraform init
 
