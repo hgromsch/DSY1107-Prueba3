@@ -1,4 +1,29 @@
+# Sistema y editores
 .DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Dependencias y compilados
+node_modules/
+target/
+dist/
 .venv/
 *.log
-node_modules/
+
+# Secretos y configuración local: solo se versionan los *.example
+.env
+.env.*
+!*.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.properties
+
+# Terraform (también en terraform/.gitignore)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example

@@ -1,0 +1,74 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:-apple-system,"Inter","Helvetica Neue",Arial,sans-serif}
+.t{font-size:17px;font-weight:700;fill:#1d2333}.s{font-size:13px;fill:#4a5165}.m{font-family:"SF Mono",Menlo,monospace;font-size:12px;fill:#2a37a8}
+.cap{font-size:12px;font-weight:700;fill:#6b7280;letter-spacing:.08em}.a{stroke:#3b4cca;stroke-width:2.2;fill:none;marker-end:url(#f)}
+.ak{stroke:#e8613c;stroke-width:2.2;fill:none;marker-end:url(#fk)}.ad{stroke:#9aa1b5;stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#fg)}
+.lbl{font-size:12px;fill:#3b4cca;font-weight:600}.lblk{font-size:12px;fill:#c2481f;font-weight:600}
+</style></head><body>
+<svg width="1600" height="860" viewBox="0 0 1600 860" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3b4cca"/></marker>
+<marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#e8613c"/></marker>
+<marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#9aa1b5"/></marker>
+<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3b4cca"/><stop offset="1" stop-color="#e8613c"/></linearGradient>
+</defs>
+<rect x="10" y="10" width="1580" height="840" rx="22" fill="#f6f7fb" stroke="#e2e5ee"/>
+<text x="36" y="46" class="cap">AWS ACADEMY · US-EAST-1 · TODO DECLARADO CON TERRAFORM</text>
+<!-- usuario -->
+<rect x="36" y="370" width="140" height="90" rx="14" fill="#fff" stroke="#cfd4e2"/><text x="106" y="408" text-anchor="middle" class="t">Usuario</text><text x="106" y="430" text-anchor="middle" class="s">navegador</text>
+<!-- react -->
+<rect x="236" y="250" width="230" height="110" rx="14" fill="#fff" stroke="#3b4cca" stroke-width="2"/><text x="252" y="282" class="t">React + Vite (SPA)</text><text x="252" y="306" class="s">AWS Amplify Hosting</text><text x="252" y="328" class="s">pestañas según scope</text><text x="252" y="348" class="s">Analítica en vivo · Kafka</text>
+<!-- cognito -->
+<rect x="236" y="470" width="230" height="130" rx="14" fill="#fff" stroke="#3b4cca" stroke-width="2"/><text x="252" y="502" class="t">Amazon Cognito (IDaaS)</text><text x="252" y="526" class="s">Hosted UI · OAuth 2.0 / OIDC</text><text x="252" y="548" class="s">Authorization Code + PKCE</text><text x="252" y="570" class="s">Lambda Pre Token Gen. V2:</text><text x="252" y="590" class="s">scopes según el grupo</text>
+<!-- api gw -->
+<rect x="540" y="300" width="220" height="200" rx="14" fill="#fff" stroke="#3b4cca" stroke-width="2"/><text x="556" y="334" class="t">API Gateway</text><text x="556" y="356" class="s">HTTP API (API Manager)</text><text x="556" y="388" class="s">JWT authorizer</text><text x="556" y="410" class="s">(firma, issuer, audience)</text><text x="556" y="440" class="s">scope por ruta:</text><text x="556" y="462" class="m">streaming/admin</text><text x="556" y="482" class="m">analitica/read …</text>
+<!-- ECS -->
+<rect x="830" y="70" width="300" height="560" rx="18" fill="#eef0fb" stroke="#b9c0ea"/><text x="850" y="100" class="cap">ECS FARGATE · SPRING BOOT 3 · JAVA 21</text>
+<g font-size="15">
+<rect x="850" y="118" width="260" height="82" rx="12" fill="#fff" stroke="#cfd4e2"/><text x="866" y="146" class="t">talleres-ms</text><text x="1094" y="146" text-anchor="end" class="s">:8080</text><text x="866" y="168" class="s">productor T1 · consumidor T2</text><text x="866" y="188" class="s">RabbitMQ (Prueba 2)</text>
+<rect x="850" y="212" width="260" height="82" rx="12" fill="#fff" stroke="#e8613c" stroke-width="2"/><text x="866" y="240" class="t">analitica-ms</text><text x="1094" y="240" text-anchor="end" class="s">:8083</text><text x="866" y="262" class="s">consumidor T1 (3 hilos)</text><text x="866" y="282" class="s">productor T2 · monitor DLT</text>
+<rect x="850" y="306" width="260" height="82" rx="12" fill="#fff" stroke="#cfd4e2"/><text x="866" y="334" class="t">notificaciones-ms</text><text x="1094" y="334" text-anchor="end" class="s">:8081</text><text x="866" y="356" class="s">consumidor T2 → alertas</text><text x="866" y="376" class="s">RabbitMQ (Prueba 2)</text>
+<rect x="850" y="400" width="260" height="82" rx="12" fill="#fff" stroke="#e8613c" stroke-width="2"/><text x="866" y="428" class="t">kafka-admin-ms</text><text x="1094" y="428" text-anchor="end" class="s">:8084</text><text x="866" y="450" class="s">AdminClient: tópicos,</text><text x="866" y="470" class="s">configs, grupos, offsets, lag</text>
+<rect x="850" y="494" width="260" height="70" rx="12" fill="#fff" stroke="#cfd4e2"/><text x="866" y="522" class="t">rabbit-admin-ms</text><text x="1094" y="522" text-anchor="end" class="s">:8082</text><text x="866" y="544" class="s">administración RabbitMQ</text>
+</g>
+<text x="850" y="596" class="s">imágenes en ECR · logs en CloudWatch</text>
+<!-- RDS -->
+<rect x="850" y="690" width="260" height="90" rx="14" fill="#fff" stroke="#cfd4e2"/><text x="866" y="722" class="t">RDS PostgreSQL 16</text><text x="866" y="746" class="s">un esquema de tablas</text><text x="866" y="766" class="s">por microservicio</text>
+<!-- Kafka EC2 -->
+<rect x="1200" y="70" width="370" height="440" rx="18" fill="#fff4ef" stroke="#f2b9a3"/><text x="1220" y="100" class="cap" style="fill:#c2481f">EC2 t3.large · DOCKER COMPOSE · KAFKA</text>
+<g><rect x="1222" y="118" width="104" height="52" rx="10" fill="#fff" stroke="#f2b9a3"/><text x="1274" y="150" text-anchor="middle" class="s" font-weight="700">zookeeper-1</text>
+<rect x="1333" y="118" width="104" height="52" rx="10" fill="#fff" stroke="#f2b9a3"/><text x="1385" y="150" text-anchor="middle" class="s" font-weight="700">zookeeper-2</text>
+<rect x="1444" y="118" width="104" height="52" rx="10" fill="#fff" stroke="#f2b9a3"/><text x="1496" y="150" text-anchor="middle" class="s" font-weight="700">zookeeper-3</text></g>
+<text x="1385" y="190" text-anchor="middle" class="s">quórum 2 de 3</text>
+<g><rect x="1222" y="204" width="104" height="60" rx="10" fill="#e8613c"/><text x="1274" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">kafka-1</text><text x="1274" y="252" text-anchor="middle" font-size="12" fill="#ffe7dd">:9092</text>
+<rect x="1333" y="204" width="104" height="60" rx="10" fill="#e8613c"/><text x="1385" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">kafka-2</text><text x="1385" y="252" text-anchor="middle" font-size="12" fill="#ffe7dd">:9093</text>
+<rect x="1444" y="204" width="104" height="60" rx="10" fill="#e8613c"/><text x="1496" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">kafka-3</text><text x="1496" y="252" text-anchor="middle" font-size="12" fill="#ffe7dd">:9094</text></g>
+<text x="1222" y="292" class="m" style="fill:#c2481f">T1 talleres360.solicitudes.eventos</text><text x="1222" y="310" class="s">3 particiones × 3 réplicas · delete 7 d</text>
+<text x="1222" y="336" class="m" style="fill:#c2481f">T2 talleres360.ocupacion.talleres</text><text x="1222" y="354" class="s">3 particiones × 3 réplicas · compact</text>
+<text x="1222" y="380" class="m" style="fill:#c2481f">*.DLT</text><text x="1272" y="380" class="s">3 × 3 · 14 d</text>
+<text x="1222" y="404" class="s">min.insync.replicas=2 · acks=all</text>
+<rect x="1222" y="424" width="326" height="64" rx="10" fill="#fff" stroke="#f2b9a3"/><text x="1238" y="452" class="t">Kafka UI</text><text x="1238" y="474" class="s">:8090 · login de formulario</text>
+<!-- Rabbit EC2 -->
+<rect x="1200" y="540" width="370" height="150" rx="18" fill="#f3f0ff" stroke="#cbbff2"/><text x="1220" y="570" class="cap" style="fill:#6a4fc4">EC2 · DOCKER COMPOSE · RABBITMQ</text>
+<rect x="1222" y="588" width="150" height="56" rx="10" fill="#7b5fd6"/><text x="1297" y="622" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">rabbitmq-1</text>
+<rect x="1398" y="588" width="150" height="56" rx="10" fill="#7b5fd6"/><text x="1473" y="622" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">rabbitmq-2</text>
+<text x="1385" y="672" text-anchor="middle" class="s">colas quorum + DLQ · exchanges direct y topic</text>
+<!-- flechas -->
+<path class="a" d="M176,395 C205,380 210,320 234,310"/>
+<path class="a" d="M176,435 C205,450 210,520 234,530"/><text x="160" y="505" class="lbl">login</text>
+<path class="ad" d="M352,468 L352,364"/><text x="360" y="420" class="s">token JWT</text>
+<path class="a" d="M468,320 C500,330 510,360 538,370"/><text x="470" y="300" class="lbl">Bearer JWT</text>
+<path class="ad" d="M538,470 C505,500 500,530 470,535"/><text x="478" y="560" class="s">JWKS</text>
+<path class="a" d="M762,400 L828,400"/><text x="770" y="390" class="lbl">HTTP</text>
+<path class="ak" d="M1132,250 L1198,250"/><text x="1136" y="240" class="lblk">produce</text>
+<path class="ak" d="M1198,300 L1132,300"/><text x="1136" y="320" class="lblk">consume</text>
+<path class="ak" d="M1132,440 L1198,440"/><text x="1136" y="430" class="lblk">admin</text>
+<path class="a" d="M1112,540 C1160,545 1165,605 1198,612"/><text x="1140" y="532" class="lbl">AMQP</text>
+<path class="a" d="M980,632 L980,688"/>
+<!-- leyenda -->
+<rect x="36" y="690" width="420" height="130" rx="14" fill="#fff" stroke="#e2e5ee"/>
+<text x="56" y="720" class="cap">LEYENDA</text>
+<path class="a" d="M56,746 L106,746"/><text x="116" y="751" class="s">petición síncrona (HTTP / AMQP)</text>
+<path class="ak" d="M56,774 L106,774"/><text x="116" y="779" class="s">Kafka (eventos y AdminClient)</text>
+<path class="ad" d="M56,802 L106,802"/><text x="116" y="807" class="s">identidad: token y claves públicas</text>
+</svg></body></html>

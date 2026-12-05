@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:-apple-system,"Inter","Helvetica Neue",Arial,sans-serif}
+.t{font-size:18px;font-weight:700;fill:#1d2333}.s{font-size:13.5px;fill:#4a5165}.m{font-family:"SF Mono",Menlo,monospace;font-size:13px}
+.cap{font-size:12px;font-weight:700;fill:#6b7280;letter-spacing:.08em}
+.ak{stroke:#e8613c;stroke-width:2.4;fill:none;marker-end:url(#fk)}.ar{stroke:#c0392b;stroke-width:2.2;fill:none;stroke-dasharray:7 5;marker-end:url(#fr)}.ab{stroke:#3b4cca;stroke-width:2.2;fill:none;marker-end:url(#fb)}
+.lbl{font-size:12.5px;font-weight:600;fill:#c2481f}
+</style></head><body>
+<svg width="1600" height="700" viewBox="0 0 1600 700" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e8613c"/></marker>
+<marker id="fr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c0392b"/></marker>
+<marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#3b4cca"/></marker>
+</defs>
+<rect x="10" y="10" width="1580" height="680" rx="22" fill="#f6f7fb" stroke="#e2e5ee"/>
+<!-- productor -->
+<rect x="34" y="180" width="270" height="170" rx="14" fill="#fff" stroke="#cfd4e2"/>
+<text x="58" y="212" class="t">talleres-ms</text><text x="58" y="234" class="cap">PRODUCTOR</text>
+<text x="58" y="262" class="s">publica después del commit:</text>
+<text x="58" y="284" class="s">TALLER_PUBLICADO, SOLICITUD_*</text><text x="58" y="304" class="s">(CREADA, APROBADA, RECHAZADA)</text>
+<text x="58" y="332" class="s">clave = tallerId · acks=all</text>
+<!-- T1 -->
+<rect x="350" y="150" width="380" height="230" rx="16" fill="#fff4ef" stroke="#e8613c" stroke-width="2"/>
+<text x="368" y="180" class="cap" style="fill:#c2481f">T1 · STREAM DE HECHOS</text>
+<text x="368" y="206" class="m" style="fill:#c2481f;font-weight:700">talleres360.solicitudes.eventos</text>
+<g font-size="13">
+<rect x="368" y="222" width="344" height="34" rx="8" fill="#fff" stroke="#f2b9a3"/><text x="380" y="244" class="m" fill="#1d2333">P0</text><text x="420" y="244" class="s">líder b2 · réplicas b3, b1</text>
+<rect x="368" y="262" width="344" height="34" rx="8" fill="#fff" stroke="#f2b9a3"/><text x="380" y="284" class="m" fill="#1d2333">P1</text><text x="420" y="284" class="s">líder b3 · réplicas b1, b2</text>
+<rect x="368" y="302" width="344" height="34" rx="8" fill="#fff" stroke="#f2b9a3"/><text x="380" y="324" class="m" fill="#1d2333">P2</text><text x="420" y="324" class="s">líder b1 · réplicas b2, b3</text></g>
+<text x="368" y="364" class="s">delete · 7 días · 1 GiB · lz4 · min ISR 2</text>
+<!-- analitica -->
+<rect x="790" y="160" width="290" height="210" rx="14" fill="#fff" stroke="#e8613c" stroke-width="2"/>
+<text x="808" y="192" class="t">analitica-ms</text><text x="808" y="214" class="cap">GRUPO TALLERES360-ANALITICA</text>
+<text x="808" y="242" class="s">3 consumidores (concurrency 3),</text><text x="808" y="262" class="s">uno por partición</text>
+<text x="808" y="290" class="s">métricas: ocupación, demanda,</text><text x="808" y="310" class="s">tasa de aprobación, latencia</text>
+<text x="808" y="338" class="s">si cambia el nivel → publica T2</text>
+<!-- T2 -->
+<rect x="1140" y="150" width="420" height="160" rx="16" fill="#fff4ef" stroke="#e8613c" stroke-width="2"/>
+<text x="1158" y="180" class="cap" style="fill:#c2481f">T2 · ESTADO ACTUAL POR TALLER</text>
+<text x="1158" y="206" class="m" style="fill:#c2481f;font-weight:700">talleres360.ocupacion.talleres</text>
+<text x="1158" y="236" class="s">OcupacionTallerDTO: nivel BAJA / MEDIA /</text><text x="1158" y="256" class="s">ALTA / AGOTADO, ocupación %, demanda %</text>
+<text x="1158" y="290" class="s">compact · último valor por clave · 3 × 3</text>
+<!-- consumidores T2 -->
+<rect x="1140" y="400" width="200" height="130" rx="14" fill="#fff" stroke="#cfd4e2"/>
+<text x="1156" y="430" class="t">talleres-ms</text><text x="1156" y="450" class="cap">TALLERES360-CATALOGO</text><text x="1156" y="478" class="s">insignia de demanda</text><text x="1156" y="498" class="s">en el catálogo</text>
+<rect x="1360" y="400" width="200" height="130" rx="14" fill="#fff" stroke="#cfd4e2"/>
+<text x="1376" y="430" class="t">notificaciones-ms</text><text x="1376" y="450" class="cap">TALLERES360-</text><text x="1376" y="465" class="cap">ALERTAS-OCUPACION</text><text x="1376" y="490" class="s">alerta a aprobadores</text><text x="1376" y="510" class="s">al pasar a ALTA/AGOTADO</text>
+<!-- DLT -->
+<rect x="350" y="470" width="380" height="120" rx="16" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
+<text x="368" y="500" class="cap" style="fill:#a93226">DEAD LETTER TOPIC</text>
+<text x="368" y="526" class="m" style="fill:#a93226;font-weight:700">talleres360.solicitudes.eventos.DLT</text>
+<text x="368" y="552" class="s">misma partición de origen · 14 días</text><text x="368" y="572" class="s">headers: excepción, tópico, partición, offset</text>
+<rect x="790" y="480" width="290" height="100" rx="14" fill="#fff" stroke="#c0392b"/>
+<text x="808" y="510" class="t">analitica-ms</text><text x="808" y="530" class="cap">GRUPO TALLERES360-MONITOR-DLT</text><text x="808" y="558" class="s">registra causa y la muestra en el front</text>
+<!-- flechas -->
+<path class="ak" d="M304,265 L348,265"/>
+<path class="ak" d="M730,265 L788,265"/>
+<path class="ak" d="M1080,230 L1138,230"/>
+<path class="ak" d="M1240,310 L1240,398"/><path class="ak" d="M1460,310 L1460,398"/>
+<path class="ar" d="M935,370 C935,420 760,420 732,500"/><text x="455" y="440" class="lbl" style="fill:#a93226">error permanente / reintentos agotados</text>
+<path class="ar" d="M730,540 L788,540"/>
+<!-- reintento -->
+<rect x="40" y="430" width="250" height="160" rx="14" fill="#fff" stroke="#e2e5ee"/>
+<text x="58" y="460" class="cap">MANEJO DE ERRORES</text>
+<text x="58" y="488" class="s">transitorio → reintento</text><text x="58" y="508" class="s">backoff 1 s · 2 s · 4 s</text>
+<text x="58" y="536" class="s">no-JSON o evento inválido</text><text x="58" y="556" class="s">→ DLT al 1.er intento,</text><text x="58" y="576" class="s">la partición sigue avanzando</text>
+<text x="40" y="70" class="t" style="font-size:22px">Flujo de eventos Kafka · Talleres360</text>
+<text x="40" y="100" class="s">2 tópicos de negocio de 3 particiones × 3 réplicas, 2 DLT y 4 consumer groups. La clave tallerId mantiene el orden de los eventos de cada taller.</text>
+<text x="40" y="650" class="s">Front «Analítica en vivo»: consulta analitica-ms cada 3 s (API Gateway, scope analitica/read). Panel «Kafka»: kafka-admin-ms (scope streaming/admin).</text>
+</svg></body></html>
