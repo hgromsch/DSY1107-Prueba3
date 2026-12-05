@@ -128,6 +128,29 @@ resource "aws_cognito_resource_server" "mensajeria" {
   }
 }
 
+# --- EP5: scopes de la analítica en tiempo real y de la administración de Kafka ---
+resource "aws_cognito_resource_server" "analitica" {
+  identifier   = "analitica"
+  name         = "API de analitica en tiempo real"
+  user_pool_id = aws_cognito_user_pool.pool.id
+
+  scope {
+    scope_name        = "read"
+    scope_description = "Ver metricas de demanda y alertas de ocupacion"
+  }
+}
+
+resource "aws_cognito_resource_server" "streaming" {
+  identifier   = "streaming"
+  name         = "API administradora de Kafka"
+  user_pool_id = aws_cognito_user_pool.pool.id
+
+  scope {
+    scope_name        = "admin"
+    scope_description = "Administrar topicos configuraciones y consumer groups"
+  }
+}
+
 # --- Grupos: aquí vive el permiso de cada persona (guía 1.3.11) ---
 resource "aws_cognito_user_group" "solicitantes" {
   name         = "solicitantes"
@@ -144,7 +167,7 @@ resource "aws_cognito_user_group" "aprobadores" {
 resource "aws_cognito_user_group" "administradores" {
   name         = "administradores"
   user_pool_id = aws_cognito_user_pool.pool.id
-  description  = "Administra la mensajeria RabbitMQ y revisa la auditoria"
+  description  = "Administra RabbitMQ y Kafka y revisa la auditoria y la analitica"
 }
 
 # --- Usuarios de prueba ---

@@ -55,6 +55,66 @@ spring:
         prefetch: 5
         default-requeue-rejected: false
 
+  # --- EP5: cliente Kafka (clúster de 3 brokers, ver kafka/docker-compose.yml) ---
+  kafka:
+    # Los 3 brokers: basta con que uno responda para descubrir el resto del clúster.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    client-id: talleres-ms
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # acks=all: el líder confirma solo cuando las réplicas en sincronía
+      # (min.insync.replicas=2 del tópico) tienen el mensaje -> no se pierde si cae un broker.
+      acks: all
+      retries: 10
+      compression-type: lz4
+      batch-size: 16384
+      properties:
+        enable.idempotence: true                    # reintentos sin duplicar mensajes en el broker
+        max.in.flight.requests.per.connection: 5    # máximo compatible con idempotencia (mantiene el orden)
+        linger.ms: 10                               # agrupa envíos de 10 ms en un lote
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        max.block.ms: 5000                          # sin brokers, no bloquea la petición HTTP más de 5 s
+        spring.json.add.type.headers: false         # contrato por JSON, no por nombre de clase Java
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer envuelve al JSON: un mensaje ilegible no
+      # tumba el consumidor, se convierte en error manejable (-> DLT).
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      auto-offset-reset: earliest        # un grupo nuevo lee desde el principio (reconstruye estado)
+      enable-auto-commit: false          # el offset lo confirma el contenedor tras procesar (ack-mode record)
+      isolation-level: read_committed
+      max-poll-records: 50
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: cl.duoc.talleres360.streaming.evento.OcupacionTallerDTO
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: cl.duoc.talleres360.streaming.evento
+        # Rebalanceo incremental: al entrar/salir un consumidor solo se mueven
+        # las particiones necesarias, el resto sigue procesando.
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+        session.timeout.ms: 45000
+        heartbeat.interval.ms: 3000
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: record
+      missing-topics-fatal: false
+
+
+# --- EP5: tópicos, consumer groups y reintentos (única definición en este microservicio) ---
+streaming:
+  topicos:
+    solicitudes: talleres360.solicitudes.eventos    # productor: log de hechos (clave = tallerId)
+    ocupacion: talleres360.ocupacion.talleres       # consumidor: estado compactado por taller
+  grupos:
+    catalogo: talleres360-catalogo                  # marca la demanda en el catálogo
+  reintentos:
+    max-intentos: 3
+    intervalo-inicial-ms: 1000
+    multiplicador: 2.0
+    intervalo-maximo-ms: 4000
+
 # --- Nombres de exchanges, colas y routing keys: ÚNICO lugar donde se definen ---
 # Las clases de negocio no conocen ninguno de estos nombres; los usan solo
 # RabbitMQConfig (declaración), PublicadorEventos (envío) y los @RabbitListener.
@@ -106,3 +166,8 @@ management:
 logging:
   level:
     cl.duoc.talleres360: INFO
+    org.apache.kafka: WARN
+  pattern:
+    # Contexto Kafka (MDC: tópico, partición, offset, clave, eventoId) en cada
+    # línea de log escrita mientras se procesa un mensaje.
+    correlation: "%X "

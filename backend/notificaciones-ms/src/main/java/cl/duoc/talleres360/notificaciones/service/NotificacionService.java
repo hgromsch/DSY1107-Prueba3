@@ -60,6 +60,53 @@ public class NotificacionService {
                 "Comprobante " + codigo + " de inscripción a \"" + taller + "\". Preséntalo el día del taller.");
     }
 
+    /** Destinatario "de grupo": las alertas de ocupación son para todo el equipo aprobador. */
+    public static final String DESTINO_APROBADORES = "grupo:aprobadores";
+
+    /**
+     * EP5: alerta a los aprobadores cuando, según el streaming de analitica-ms,
+     * un taller SUBE a demanda ALTA o se AGOTA. Solo en la transición (no en
+     * cada evento), y deduplicada por eventoId.
+     *
+     * @return true si se creó una alerta
+     */
+    @Transactional
+    public boolean alertarOcupacion(String eventoId, Long tallerId, String tallerNombre, String nivelAnterior,
+                                    String nivelActual, int ocupacionPct, int demandaPct, int cuposDisponibles,
+                                    int pendientes) {
+        if (nivelActual.equals(nivelAnterior)) {
+            return false;
+        }
+        String titulo;
+        String texto;
+        switch (nivelActual) {
+            case "ALTA" -> {
+                titulo = "Demanda alta: " + tallerNombre;
+                texto = "El taller \"" + tallerNombre + "\" llegó a " + Math.max(ocupacionPct, demandaPct)
+                        + "% de demanda (" + pendientes + " solicitudes pendientes, " + cuposDisponibles
+                        + " cupos libres). Conviene revisar las solicitudes o abrir más cupos.";
+            }
+            case "AGOTADO" -> {
+                titulo = "Taller sin cupos: " + tallerNombre;
+                texto = "Se asignó el último cupo de \"" + tallerNombre + "\"."
+                        + (pendientes > 0 ? " Quedan " + pendientes + " solicitudes pendientes sin cupo." : "");
+            }
+            default -> {
+                return false;
+            }
+        }
+        if (repository.existsByEventoId(eventoId)) {
+            log.info("Alerta del evento {} ya existe: se ignora el duplicado", eventoId);
+            return false;
+        }
+        guardar(eventoId, DESTINO_APROBADORES, null, "OCUPACION_" + nivelActual, titulo, texto);
+        return true;
+    }
+
+    public List<Notificacion> alertasDeOcupacion() {
+        return repository.findByDestinatarioSubOrderByCreadaEnDesc(DESTINO_APROBADORES);
+    }
+
     public List<Notificacion> deUsuario(String sub) {
         return repository.findByDestinatarioSubOrderByCreadaEnDesc(sub);
     }
@@ -77,7 +124,7 @@ public class NotificacionService {
         n.setTitulo(titulo);
         n.setMensaje(texto);
         repository.save(n);
-        log.info("[EMAIL SIMULADO] Para: {} | Asunto: {} | {}", email, titulo, texto);
+        log.info("[EMAIL SIMULADO] Para: {} | Asunto: {} | {}", email != null ? email : sub, titulo, texto);
     }
 
     private static String comentario(EventoMensaje evento) {

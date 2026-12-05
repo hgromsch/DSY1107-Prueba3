@@ -4,9 +4,11 @@
 // tiene ningún "if" de roles (guía 1.3.11).
 const SCOPES_POR_GRUPO = {
     solicitantes: ['talleres/read', 'solicitudes/create', 'notificaciones/read'],
-    aprobadores: ['talleres/read', 'talleres/write', 'solicitudes/read', 'solicitudes/approve'],
+    // EP5: los aprobadores ven la analítica en tiempo real y las alertas de ocupación.
+    aprobadores: ['talleres/read', 'talleres/write', 'solicitudes/read', 'solicitudes/approve', 'analitica/read'],
     // EP3: administra RabbitMQ (rabbit-admin-ms) y revisa la auditoría de eventos.
-    administradores: ['talleres/read', 'solicitudes/read', 'mensajeria/admin'],
+    // EP5: además administra Kafka (kafka-admin-ms) y ve la analítica.
+    administradores: ['talleres/read', 'solicitudes/read', 'mensajeria/admin', 'analitica/read', 'streaming/admin'],
 };
 
 export const handler = async (event) => {

@@ -4,8 +4,8 @@ name: backend-deploy
 # que este pipeline es manual: se dispara después de refrescar los secrets
 # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN con las del
 # lab activo. Ejecuta terraform apply (declara/actualiza la infraestructura)
-# (incluye la EC2 con el clúster RabbitMQ) y luego scripts/publicar-ecs.sh
-# (construye y publica los 3 microservicios y reapunta el API Gateway).
+# (incluye las EC2 de RabbitMQ y de Kafka) y luego scripts/publicar-ecs.sh
+# (construye y publica los 5 microservicios y reapunta el API Gateway).
 on:
   workflow_dispatch: {}
 
@@ -38,7 +38,7 @@ jobs:
           terraform init
           terraform apply -auto-approve
 
-      - name: Publicar los 3 microservicios en ECS
+      - name: Publicar los 5 microservicios en ECS
         run: |
           chmod +x terraform/scripts/publicar-ecs.sh
           terraform/scripts/publicar-ecs.sh

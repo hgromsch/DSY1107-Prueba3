@@ -4,6 +4,8 @@
 //   /api/talleres, /api/solicitudes, /api/auditoria  -> talleres-ms
 //   /api/notificaciones, /api/comprobantes            -> notificaciones-ms
 //   /api/admin/**                                     -> rabbit-admin-ms
+//   /api/analitica/**                                 -> analitica-ms   (EP5, alimentado por Kafka)
+//   /api/kafka/**                                     -> kafka-admin-ms (EP5, AdminClient de Kafka)
 import { getAccessToken } from './auth.js'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -70,4 +72,33 @@ export const admin = {
     eliminarBinding: ({ exchange, cola, routingKey }) => solicitud('DELETE',
         `/api/admin/bindings?${new URLSearchParams({ exchange, cola, routingKey })}`),
     publicar: (m) => solicitud('POST', '/api/admin/messages', m),
+}
+
+// --- Analítica en tiempo real (analitica-ms, consumidor del tópico talleres360.solicitudes.eventos) ---
+export const analitica = {
+    resumen: () => solicitud('GET', '/api/analitica/resumen'),
+    talleres: () => solicitud('GET', '/api/analitica/talleres'),
+    actividad: (minutos = 30) => solicitud('GET', `/api/analitica/actividad?minutos=${minutos}`),
+    eventos: (limite = 15) => solicitud('GET', `/api/analitica/eventos?limite=${limite}`),
+    fallidos: (limite = 10) => solicitud('GET', `/api/analitica/fallidos?limite=${limite}`),
+    // notificaciones-ms: alertas creadas por el consumidor del tópico talleres360.ocupacion.talleres
+    alertas: () => solicitud('GET', '/api/notificaciones/alertas'),
+}
+
+// --- Administración de Kafka (kafka-admin-ms) ---
+export const kafka = {
+    cluster: () => solicitud('GET', '/api/kafka/cluster'),
+    topicos: () => solicitud('GET', '/api/kafka/topicos'),
+    topico: (n) => solicitud('GET', `/api/kafka/topicos/${nombre(n)}`),
+    crearTopico: (t) => solicitud('POST', '/api/kafka/topicos', t),
+    configurar: (n, cambios) => solicitud('PUT', `/api/kafka/topicos/${nombre(n)}/configuracion`, cambios),
+    particiones: (n, total) => solicitud('POST', `/api/kafka/topicos/${nombre(n)}/particiones`, { total }),
+    eliminarTopico: (n) => solicitud('DELETE', `/api/kafka/topicos/${nombre(n)}`),
+    sincronizar: () => solicitud('POST', '/api/kafka/topicos/sincronizar'),
+    mensajes: (n, limite = 10) => solicitud('GET', `/api/kafka/topicos/${nombre(n)}/mensajes?limite=${limite}`),
+    grupos: () => solicitud('GET', '/api/kafka/grupos'),
+    grupo: (g) => solicitud('GET', `/api/kafka/grupos/${nombre(g)}`),
+    resetear: (g, r) => solicitud('POST', `/api/kafka/grupos/${nombre(g)}/offsets`, r),
+    eliminarGrupo: (g) => solicitud('DELETE', `/api/kafka/grupos/${nombre(g)}`),
+    publicar: (m) => solicitud('POST', '/api/kafka/mensajes', m),
 }

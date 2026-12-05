@@ -9,8 +9,8 @@ locals {
   origen_amplify = "https://${aws_amplify_branch.main.branch_name}.${aws_amplify_app.front.default_domain}"
   origen_local   = trimsuffix(var.frontend_local_url, "/")
 
-  # Los 3 microservicios Spring Boot (EP3). "con_bd": recibe las variables
-  # de conexión a RDS (rabbit-admin-ms solo habla con RabbitMQ).
+  # Los 5 microservicios Spring Boot (EP3 + EP5). "con_bd": recibe las
+  # variables de conexión a RDS (los admin solo hablan con su broker).
   microservicios = {
     talleres = {
       carpeta = "talleres-ms"
@@ -27,7 +27,21 @@ locals {
       puerto  = 8082
       con_bd  = false
     }
+    analitica = {
+      carpeta = "analitica-ms"
+      puerto  = 8083
+      con_bd  = true
+    }
+    kafka-admin = {
+      carpeta = "kafka-admin-ms"
+      puerto  = 8084
+      con_bd  = false
+    }
   }
+
+  # Los 3 brokers (misma EC2, listener EXTERNAL en 9092/9093/9094): el
+  # cliente de Kafka descubre el resto del clúster desde cualquiera de ellos.
+  kafka_bootstrap = join(",", [for p in [9092, 9093, 9094] : "${aws_instance.kafka.private_ip}:${p}"])
 
   # Los 2 nodos del clúster (mismo host, puertos 5672 y 5673): el cliente
   # Spring AMQP se reconecta al otro nodo si uno cae.
@@ -117,6 +131,37 @@ locals {
       servicio = "rabbit-admin"
       scope    = "mensajeria/admin"
       path     = "/api/admin/{proxy}"
+    }
+    # --- EP5: analítica en tiempo real (Kafka) y administración de Kafka ---
+    "GET /api/analitica/{proxy+}" = {
+      servicio = "analitica"
+      scope    = "analitica/read"
+      path     = "/api/analitica/{proxy}"
+    }
+    "GET /api/notificaciones/alertas" = {
+      servicio = "notificaciones"
+      scope    = "analitica/read"
+      path     = "/api/notificaciones/alertas"
+    }
+    "GET /api/kafka/{proxy+}" = {
+      servicio = "kafka-admin"
+      scope    = "streaming/admin"
+      path     = "/api/kafka/{proxy}"
+    }
+    "POST /api/kafka/{proxy+}" = {
+      servicio = "kafka-admin"
+      scope    = "streaming/admin"
+      path     = "/api/kafka/{proxy}"
+    }
+    "PUT /api/kafka/{proxy+}" = {
+      servicio = "kafka-admin"
+      scope    = "streaming/admin"
+      path     = "/api/kafka/{proxy}"
+    }
+    "DELETE /api/kafka/{proxy+}" = {
+      servicio = "kafka-admin"
+      scope    = "streaming/admin"
+      path     = "/api/kafka/{proxy}"
     }
   }
 }

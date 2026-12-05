@@ -105,3 +105,17 @@ output "rabbitmq_management_urls" {
 output "rabbitmq_addresses" {
   value = local.rabbitmq_addresses
 }
+
+# --- EP5: Kafka ---
+output "kafka_ui_url" {
+  description = "Kafka UI (usuario/clave: kafka_ui_user / kafka_ui_password)"
+  value       = "http://${aws_instance.kafka.public_ip}:8090"
+}
+
+output "kafka_instance_id" {
+  value = aws_instance.kafka.id
+}
+
+output "kafka_bootstrap_privado" {
+  value = local.kafka_bootstrap
+}

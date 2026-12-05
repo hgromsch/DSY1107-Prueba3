@@ -3,9 +3,10 @@
 # API Gateway a la IP pública de cada task recién desplegada (guía 1.3.9).
 #
 # Uso (desde cualquier directorio):
-#   terraform/scripts/publicar-ecs.sh                    # los 3 microservicios
+#   terraform/scripts/publicar-ecs.sh                    # los 5 microservicios
+#   SALTAR_PRUEBAS=1 terraform/scripts/publicar-ecs.sh   # sin correr las pruebas (ya pasaron en el CI)
 #   terraform/scripts/publicar-ecs.sh notificaciones     # solo uno (o varios)
-# Nombres válidos: talleres, notificaciones, rabbit-admin
+# Nombres válidos: talleres, notificaciones, rabbit-admin, analitica, kafka-admin
 set -euo pipefail
 
 # El script vive en terraform/scripts/: la raíz del repo está dos niveles arriba.
@@ -33,8 +34,10 @@ for MS in "${SERVICIOS[@]}"; do
   FAMILIA=$(echo "$MS_JSON" | jq -r --arg m "$MS" '.[$m].familia')
   [ "$CARPETA" = "null" ] && { echo "Microservicio desconocido: $MS"; exit 1; }
 
-  echo "==> [$MS] mvn package (corre las pruebas)"
-  mvn -q -f "backend/$CARPETA" package
+  if [ -z "${SALTAR_PRUEBAS:-}" ]; then
+    echo "==> [$MS] mvn verify (corre las pruebas)"
+    mvn -q -f "backend/$CARPETA" verify
+  fi
   echo "==> [$MS] docker build linux/amd64 + push"
   docker build -q --platform linux/amd64 -t "$REPO:latest" "backend/$CARPETA" >/dev/null
   docker push -q "$REPO:latest" >/dev/null

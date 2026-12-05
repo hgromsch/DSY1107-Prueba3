@@ -14,7 +14,9 @@ public record TallerResponse(
         LocalDate fechaInicio,
         LocalDate fechaFin,
         String lugar,
-        boolean activo
+        boolean activo,
+        String nivelDemanda,
+        Integer ocupacionPct
 ) {
     public static TallerResponse desde(Taller taller) {
         return new TallerResponse(
@@ -27,7 +29,9 @@ public record TallerResponse(
                 taller.getFechaInicio(),
                 taller.getFechaFin(),
                 taller.getLugar(),
-                taller.isActivo()
+                taller.isActivo(),
+                taller.getNivelDemanda(),
+                taller.getOcupacionPct()
         );
     }
 }

@@ -21,7 +21,14 @@ public record EventoDominio(
         String solicitanteSub,
         String solicitanteEmail,
         String aprobadorEmail,
-        String comentario
+        String comentario,
+        // EP5: foto del taller al momento del hecho, para el flujo de streaming
+        // (analitica-ms calcula la ocupación sin consultar a talleres-ms).
+        String categoria,
+        Integer cuposTotales,
+        Integer cuposDisponibles,
+        String estadoSolicitud,
+        Instant fechaSolicitud
 ) {
 
     public static EventoDominio deSolicitud(TipoEvento tipo, SolicitudParticipacion solicitud) {
@@ -33,12 +40,18 @@ public record EventoDominio(
                 solicitud.getSolicitanteSub(),
                 solicitud.getSolicitanteEmail(),
                 solicitud.getAprobadorEmail(),
-                solicitud.getComentario());
+                solicitud.getComentario(),
+                solicitud.getTaller().getCategoria(),
+                solicitud.getTaller().getCupos(),
+                solicitud.getTaller().getCuposDisponibles(),
+                solicitud.getEstado().name(),
+                solicitud.getFechaSolicitud());
     }
 
     public static EventoDominio deTaller(TipoEvento tipo, Taller taller) {
         return new EventoDominio(
                 UUID.randomUUID().toString(), tipo, Instant.now(),
-                null, taller.getId(), taller.getNombre(), null, null, null, null);
+                null, taller.getId(), taller.getNombre(), null, null, null, null,
+                taller.getCategoria(), taller.getCupos(), taller.getCuposDisponibles(), null, null);
     }
 }

@@ -1,0 +1,10 @@
+package cl.duoc.talleres360.analitica.repository;
+
+import cl.duoc.talleres360.analitica.model.MetricaTaller;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface MetricaTallerRepository extends JpaRepository<MetricaTaller, Long> {
+    List<MetricaTaller> findAllByOrderByDemandaPctDescTallerNombreAsc();
+}

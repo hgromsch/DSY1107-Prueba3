@@ -44,6 +44,17 @@ public class Taller {
     @Column(nullable = false)
     private boolean activo = true;
 
+    // --- EP5: los actualiza el consumidor Kafka del tópico de ocupación ---
+    /** BAJA | MEDIA | ALTA | AGOTADO, calculado por analitica-ms. */
+    @Column(name = "nivel_demanda", length = 10)
+    private String nivelDemanda;
+
+    @Column(name = "ocupacion_pct")
+    private Integer ocupacionPct;
+
+    @Column(name = "demanda_actualizada_en")
+    private java.time.Instant demandaActualizadaEn;
+
     public Long getId() {
         return id;
     }
@@ -123,5 +134,28 @@ public class Taller {
     public void setActivo(boolean activo) {
         this.activo = activo;
     }
-}
 
+    public String getNivelDemanda() {
+        return nivelDemanda;
+    }
+
+    public void setNivelDemanda(String nivelDemanda) {
+        this.nivelDemanda = nivelDemanda;
+    }
+
+    public Integer getOcupacionPct() {
+        return ocupacionPct;
+    }
+
+    public void setOcupacionPct(Integer ocupacionPct) {
+        this.ocupacionPct = ocupacionPct;
+    }
+
+    public java.time.Instant getDemandaActualizadaEn() {
+        return demandaActualizadaEn;
+    }
+
+    public void setDemandaActualizadaEn(java.time.Instant demandaActualizadaEn) {
+        this.demandaActualizadaEn = demandaActualizadaEn;
+    }
+}

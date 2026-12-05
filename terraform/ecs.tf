@@ -49,9 +49,9 @@ resource "aws_security_group" "tarea" {
   vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description = "El API Gateway llama directo (sin balanceador): 8080-8082"
+    description = "El API Gateway llama directo (sin balanceador): 8080-8084"
     from_port   = 8080
-    to_port     = 8082
+    to_port     = 8084
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
@@ -69,7 +69,7 @@ resource "aws_ecs_cluster" "backend" {
 }
 
 locals {
-  # Variables comunes a los 3 microservicios: identidad (Cognito), CORS y RabbitMQ.
+  # Variables comunes a los 5 microservicios: identidad (Cognito), CORS, RabbitMQ y Kafka.
   env_comun = [
     { name = "COGNITO_ISSUER_URI", value = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.pool.id}" },
     { name = "COGNITO_CLIENT_ID", value = aws_cognito_user_pool_client.spa.id },
@@ -78,6 +78,7 @@ locals {
     { name = "RABBITMQ_USERNAME", value = var.rabbitmq_user },
     { name = "RABBITMQ_PASSWORD", value = var.rabbitmq_password },
     { name = "RABBITMQ_MANAGEMENT_URL", value = "http://${aws_instance.rabbitmq.private_ip}:15672" },
+    { name = "KAFKA_BOOTSTRAP_SERVERS", value = local.kafka_bootstrap },
   ]
   # tcpKeepAlive evita que un NAT/security group corte en silencio una
   # conexión inactiva: sin esto, Hikari reusa una conexión "zombie" y se

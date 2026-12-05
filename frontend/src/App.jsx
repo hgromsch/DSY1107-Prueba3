@@ -10,6 +10,8 @@ import { MisSolicitudes, SolicitudesPendientes } from './components/Solicitudes.
 import { MisNotificaciones } from './components/Notificaciones.jsx'
 import { Auditoria } from './components/Auditoria.jsx'
 import { PanelMensajeria } from './components/PanelMensajeria.jsx'
+import { AnaliticaEnVivo } from './components/AnaliticaEnVivo.jsx'
+import { PanelKafka } from './components/PanelKafka.jsx'
 
 /**
  * Cada pestaña declara el scope que la habilita: el front no conoce roles,
@@ -20,7 +22,9 @@ const PESTANAS = [
     { id: 'notificaciones', etiqueta: 'Notificaciones', scope: 'notificaciones/read' },
     { id: 'aprobaciones', etiqueta: 'Aprobaciones', scope: 'solicitudes/approve' },
     { id: 'auditoria', etiqueta: 'Auditoría', scope: 'solicitudes/read' },
+    { id: 'analitica', etiqueta: 'Analítica en vivo', scope: 'analitica/read' },
     { id: 'mensajeria', etiqueta: 'RabbitMQ', scope: 'mensajeria/admin' },
+    { id: 'kafka', etiqueta: 'Kafka', scope: 'streaming/admin' },
 ]
 
 function Bienvenida() {
@@ -118,7 +122,9 @@ export default function App() {
                 {activa?.id === 'notificaciones' && <MisNotificaciones recargarTick={recargarTick} />}
                 {activa?.id === 'aprobaciones' && <SolicitudesPendientes onResuelta={recargar} />}
                 {activa?.id === 'auditoria' && <Auditoria />}
+                {activa?.id === 'analitica' && <AnaliticaEnVivo />}
                 {activa?.id === 'mensajeria' && <PanelMensajeria />}
+                {activa?.id === 'kafka' && <PanelKafka />}
             </main>
         </>
     )

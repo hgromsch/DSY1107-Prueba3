@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        microservicio: [talleres-ms, notificaciones-ms, rabbit-admin-ms]
+        microservicio: [talleres-ms, notificaciones-ms, rabbit-admin-ms, analitica-ms, kafka-admin-ms]
     defaults:
       run:
         working-directory: backend/${{ matrix.microservicio }}

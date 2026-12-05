@@ -38,6 +38,52 @@ spring:
         prefetch: 5
         default-requeue-rejected: false
 
+  # --- EP5: cliente Kafka (consumidor del tópico de ocupación) ---
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    client-id: notificaciones-ms
+    # El productor solo se usa para reenviar mensajes rechazados al DLT.
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        spring.json.add.type.headers: false
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      # latest: al crear el grupo por primera vez no se alerta por la historia
+      # vieja, solo por los cambios que ocurran desde ahora.
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      isolation-level: read_committed
+      max-poll-records: 50
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: cl.duoc.talleres360.notificaciones.streaming.evento.OcupacionTallerDTO
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: cl.duoc.talleres360.notificaciones.streaming.evento
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+        session.timeout.ms: 45000
+        heartbeat.interval.ms: 3000
+    listener:
+      ack-mode: record
+      missing-topics-fatal: false
+
+# --- EP5: tópico, consumer group y reintentos de Kafka ---
+streaming:
+  topicos:
+    ocupacion: talleres360.ocupacion.talleres
+  grupos:
+    alertas: talleres360-alertas-ocupacion
+  reintentos:
+    max-intentos: 3
+    intervalo-inicial-ms: 1000
+    multiplicador: 2.0
+    intervalo-maximo-ms: 4000
+
 # --- Nombres de exchanges, colas y routing keys: ÚNICO lugar donde se definen ---
 mensajeria:
   exchanges:
@@ -86,3 +132,7 @@ management:
 logging:
   level:
     cl.duoc.talleres360: INFO
+    org.apache.kafka: WARN
+  pattern:
+    # Contexto Kafka (MDC) en cada línea: tópico, partición, offset, clave, eventoId.
+    correlation: "%X "

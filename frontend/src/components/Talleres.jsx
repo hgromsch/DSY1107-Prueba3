@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { crearTaller, listarTalleres } from '../api.js'
-import { Mensaje, Seccion } from './comunes.jsx'
+import { Demanda, Mensaje, Seccion } from './comunes.jsx'
 
 export function ListaTalleres({ puedeSolicitar, onSolicitar, recargarTick }) {
     const [talleres, setTalleres] = useState([])
@@ -23,7 +23,10 @@ export function ListaTalleres({ puedeSolicitar, onSolicitar, recargarTick }) {
             <div className="tarjetas">
                 {talleres.map((t) => (
                     <article className="tarjeta" key={t.id}>
-                        <span className="etiqueta">{t.categoria || 'General'}</span>
+                        <div className="tarjeta-cabecera">
+                            <span className="etiqueta">{t.categoria || 'General'}</span>
+                            <Demanda nivel={t.nivelDemanda} pct={t.ocupacionPct} />
+                        </div>
                         <h3>{t.nombre}</h3>
                         <p>{t.descripcion}</p>
                         <p className="detalle">📍 {t.lugar || 'Por definir'} · 📅 {t.fechaInicio || 'Por definir'}</p>
@@ -57,7 +60,7 @@ export function NuevoTaller({ onCreado }) {
         setOk(null)
         try {
             await crearTaller({ ...form, cupos: Number(form.cupos) })
-            setOk('Taller creado. Se publicó el evento taller.publicado en RabbitMQ.')
+            setOk('Taller creado: evento taller.publicado en RabbitMQ y TALLER_PUBLICADO en Kafka.')
             setForm(vacio)
             onCreado()
         } catch (e2) {

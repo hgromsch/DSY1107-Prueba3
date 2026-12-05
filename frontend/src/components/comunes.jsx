@@ -31,3 +31,21 @@ export function Seccion({ titulo, descripcion, acciones, children }) {
 export function Vacio({ children }) {
     return <p className="vacio">{children}</p>
 }
+
+const DEMANDA = {
+    BAJA: { texto: 'Demanda baja', icono: '○' },
+    MEDIA: { texto: 'Demanda media', icono: '◐' },
+    ALTA: { texto: 'Alta demanda', icono: '🔥' },
+    AGOTADO: { texto: 'Agotado', icono: '⛔' },
+}
+
+/** Nivel de demanda calculado por analitica-ms y recibido por Kafka. */
+export function Demanda({ nivel, pct }) {
+    if (!nivel) return null
+    const d = DEMANDA[nivel] ?? { texto: nivel, icono: '•' }
+    return (
+        <span className={`demanda demanda-${nivel.toLowerCase()}`} title={pct != null ? `Ocupación ${pct}%` : undefined}>
+            {d.icono} {d.texto}
+        </span>
+    )
+}

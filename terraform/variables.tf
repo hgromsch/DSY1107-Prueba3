@@ -120,3 +120,22 @@ variable "ec2_key_name" {
   type        = string
   default     = "vockey"
 }
+
+# --- EP5: Kafka ---
+variable "kafka_instance_type" {
+  description = "EC2 para 3 Zookeeper + 3 brokers + Kafka UI (6 JVM: mínimo 8 GB de RAM)"
+  type        = string
+  default     = "t3.large"
+}
+
+variable "kafka_ui_user" {
+  type    = string
+  default = "admin"
+}
+
+variable "kafka_ui_password" {
+  description = "Clave del login de Kafka UI (queda expuesta en el puerto 8090)"
+  type        = string
+  sensitive   = true
+  default     = "Talleres360Kafka!"
+}

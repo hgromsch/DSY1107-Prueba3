@@ -25,7 +25,8 @@ class PublicadorEventosTest {
 
     private EventoDominio evento(TipoEvento tipo) {
         return new EventoDominio("evt-1", tipo, Instant.now(), 10L, 1L, "Introducción a AWS",
-                "sub-1", "persona@duoc.cl", null, null);
+                "sub-1", "persona@duoc.cl", null, null,
+                "Cloud", 20, 19, "PENDIENTE", Instant.now());
     }
 
     @Test

@@ -10,6 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -72,5 +73,29 @@ public class TallerService {
         Taller taller = buscarPorId(id);
         taller.setActivo(false);
         tallerRepository.save(taller);
+    }
+
+    /**
+     * EP5: refleja en el catálogo la demanda que calculó analitica-ms a partir
+     * del streaming de solicitudes. Ignora estados más antiguos que el ya
+     * aplicado (un reintento o un replay no "retrocede" el catálogo).
+     *
+     * @return true si el catálogo cambió
+     */
+    @Transactional
+    public boolean actualizarDemanda(Long tallerId, String nivel, Integer ocupacionPct, Instant calculadoEn) {
+        var encontrado = tallerRepository.findById(tallerId);
+        if (encontrado.isEmpty()) {
+            return false;
+        }
+        Taller taller = encontrado.get();
+        if (taller.getDemandaActualizadaEn() != null && calculadoEn.isBefore(taller.getDemandaActualizadaEn())) {
+            return false;
+        }
+        taller.setNivelDemanda(nivel);
+        taller.setOcupacionPct(ocupacionPct);
+        taller.setDemandaActualizadaEn(calculadoEn);
+        tallerRepository.save(taller);
+        return true;
     }
 }

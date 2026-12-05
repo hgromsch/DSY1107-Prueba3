@@ -38,4 +38,11 @@ public class NotificacionController {
     public List<Comprobante> misComprobantes(JwtAuthenticationToken auth) {
         return comprobanteService.deUsuario(UsuarioAutenticado.sub(auth));
     }
+
+    /** EP5: alertas de ocupación generadas por el streaming de Kafka (aprobadores y administradores). */
+    @GetMapping("/api/notificaciones/alertas")
+    @PreAuthorize("hasAuthority('SCOPE_analitica/read')")
+    public List<Notificacion> alertasDeOcupacion() {
+        return notificacionService.alertasDeOcupacion();
+    }
 }

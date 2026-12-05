@@ -1,0 +1,52 @@
+#!/bin/bash
+# Arranque de la EC2 de Kafka (EP5): instala Docker + Compose y levanta el
+# ensemble de 3 Zookeeper + 3 brokers + Kafka UI con los MISMOS archivos de
+# la carpeta kafka/ del repositorio.
+set -euxo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+ln -sf /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose
+
+# 6 JVM en una máquina: se agrega swap como colchón ante picos de memoria.
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+DIR=/opt/talleres360-kafka
+mkdir -p "$DIR/scripts"
+echo '${compose_b64}' | base64 -d | gunzip > "$DIR/docker-compose.yml"
+echo '${ui_b64}' | base64 -d | gunzip > "$DIR/docker-compose.kafka-ui.yml"
+echo '${topicos_b64}' | base64 -d | gunzip > "$DIR/scripts/topicos.conf"
+echo '${crear_b64}' | base64 -d | gunzip > "$DIR/scripts/crear-topicos.sh"
+echo '${estado_b64}' | base64 -d | gunzip > "$DIR/scripts/estado.sh"
+chmod +x "$DIR"/scripts/*.sh
+
+# Los brokers anuncian la IP PRIVADA de la EC2: es la que usan las tasks de
+# ECS (misma VPC). Se lee de los metadatos de la instancia (IMDSv2).
+TOKEN=$(curl -sX PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+IP_PRIVADA=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
+
+cat > "$DIR/.env" <<ENV
+KAFKA_HOST=$IP_PRIVADA
+KAFKA_UI_USER=${ui_usuario}
+KAFKA_UI_PASS=${ui_clave}
+KAFKA_HEAP=-Xms512m -Xmx768m
+ZOOKEEPER_HEAP=-Xms128m -Xmx256m
+ENV
+chmod 600 "$DIR/.env"
+chown -R ec2-user:ec2-user "$DIR"
+
+cd "$DIR"
+docker compose up -d
+docker compose -f docker-compose.kafka-ui.yml up -d

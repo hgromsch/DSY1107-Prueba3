@@ -1,11 +1,24 @@
-# Talleres360 + RabbitMQ — DSY1107 Desarrollo Cloud Native I · Evaluación Parcial 3 y 4
+# Talleres360 + Kafka — DSY1107 Desarrollo Cloud Native I · Evaluación Parcial 5 y 6
 
 **Autor:** Heinrich Werner Gromsch Sanz (trabajo individual)
 
-Sistema de **solicitud y aprobación de participación en talleres** (base de la
-Prueba 1) al que se le incorpora **mensajería asíncrona con RabbitMQ**: un
-clúster de 2 nodos levantado con docker-compose en AWS, 3 colas de trabajo
-con sus DLQ, exchanges `direct` y `topic`, y un microservicio administrador.
+Sistema de **solicitud y aprobación de participación en talleres** (Pruebas 1 y 2)
+al que se le incorpora **streaming de eventos con Apache Kafka**, sin quitar
+nada de lo anterior:
+
+- **Arquitectura Kafka con docker-compose:** ensemble de **3 Zookeeper + 3 brokers**
+  y **Kafka UI**, en una EC2 de AWS.
+- **2 tópicos de negocio de 3 particiones × 3 réplicas** (+ sus Dead Letter Topics),
+  con políticas de retención y limpieza distintas según su uso.
+- **Productores y consumidores con DTO** en Spring Boot, con **consumer groups**
+  que muestran balanceo de carga y publicación/suscripción.
+- **Manejo de errores:** validación, reintentos con backoff exponencial, DLT,
+  idempotencia y logs con el contexto Kafka (tópico, partición, offset, clave).
+- **kafka-admin-ms:** microservicio que crea, modifica, inspecciona y elimina
+  tópicos y configuraciones, y supervisa consumer groups (offsets y lag).
+- Todo lo de la Prueba 2 sigue funcionando: Cognito (OAuth2/OIDC + PKCE),
+  API Gateway con validación JWT y scopes, ECS Fargate, RDS y el clúster
+  RabbitMQ de 2 nodos con 3 colas + DLQ.
 
 > El frontend es **React** (no Angular) por indicación del docente.
 
@@ -13,73 +26,88 @@ con sus DLQ, exchanges `direct` y `topic`, y un microservicio administrador.
 
 ```
 backend/
-  talleres-ms/        Talleres y solicitudes (Prueba 1) + PRODUCTOR de eventos + consumidor de auditoría
-  notificaciones-ms/  NUEVO · consume notificaciones y comprobantes, produce comprobante.emitido
-  rabbit-admin-ms/    NUEVO · API REST para crear/eliminar colas, exchanges y bindings (RabbitAdminService)
-frontend/             SPA React + Vite (login PKCE con Cognito, vistas por scope)
-rabbitmq/             docker-compose.yml + rabbitmq.conf del clúster de 2 nodos
-terraform/            Toda la infraestructura AWS (Cognito, API Gateway, ECS, RDS, Amplify, EC2 RabbitMQ)
-.github/workflows/    build (matriz de 3 microservicios) y deploy
-informe/              Informe técnico EP3 (INFORME.md / INFORME.docx) con evidencias
-presentacion/         Presentación EP4 (PRESENTACION.pptx, con notas del orador)
+  talleres-ms/        Talleres y solicitudes · PRODUCTOR de talleres360.solicitudes.eventos
+                      · CONSUMIDOR de talleres360.ocupacion.talleres (grupo talleres360-catalogo)
+  analitica-ms/       NUEVO · CONSUMIDOR de solicitudes (grupo talleres360-analitica, 3 hilos)
+                      · calcula demanda/ocupación · PRODUCTOR de talleres360.ocupacion.talleres
+                      · monitor de los DLT (grupo talleres360-monitor-dlt)
+  notificaciones-ms/  RabbitMQ (Prueba 2) + CONSUMIDOR de ocupación (grupo talleres360-alertas-ocupacion)
+  kafka-admin-ms/     NUEVO · API REST de administración de Kafka (AdminClient)
+  rabbit-admin-ms/    API REST de administración de RabbitMQ (Prueba 2)
+frontend/             SPA React + Vite: catálogo con nivel de demanda, "Analítica en vivo", consola "Kafka"
+kafka/                docker-compose.yml (3 ZK + 3 brokers), docker-compose.kafka-ui.yml, scripts de tópicos
+rabbitmq/             docker-compose.yml del clúster RabbitMQ de 2 nodos
+terraform/            Toda la infraestructura AWS (Cognito, API Gateway, ECS, RDS, Amplify, EC2 RabbitMQ, EC2 Kafka)
+.github/workflows/    build (matriz de 5 microservicios) y deploy
+informe/              Informe técnico EP5 con evidencias
+presentacion/         Presentación EP6 (.pptx con notas del orador) y guion
 ```
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
-    U[Usuario] -->|PKCE| C[Cognito]
     F[React · Amplify] -->|Bearer JWT| G[API Gateway<br/>JWT authorizer + scopes]
     G --> T[talleres-ms]
+    G --> AN[analitica-ms]
     G --> N[notificaciones-ms]
-    G --> A[rabbit-admin-ms]
-    T & N --> D[(RDS PostgreSQL)]
-    subgraph EC2 [EC2 · docker compose]
-      R1[rabbitmq-1] <--> R2[rabbitmq-2]
+    G --> KA[kafka-admin-ms]
+    G --> RA[rabbit-admin-ms]
+    subgraph EC2K [EC2 · Kafka · docker compose]
+      ZK[zookeeper-1..3] --- K[kafka-1..3]
+      UI[Kafka UI :8090] --- K
     end
-    T -- produce --> EC2
-    N -- consume/produce --> EC2
-    A -- RabbitAdmin + Management API --> EC2
+    T -- "T1 solicitudes.eventos" --> K
+    K -- "grupo talleres360-analitica" --> AN
+    AN -- "T2 ocupacion.talleres" --> K
+    K -- "grupo talleres360-catalogo" --> T
+    K -- "grupo talleres360-alertas-ocupacion" --> N
+    KA -- AdminClient --> K
+    T & N -. Prueba 2 .-> R[(RabbitMQ 2 nodos)]
 ```
 
-### Rutas de mensajería
+### Tópicos
 
-| Exchange (tipo) | Routing / binding key | Cola | Consumidor | DLQ |
-|---|---|---|---|---|
-| `talleres360.eventos` (**topic**) | `solicitud.*` | `talleres360.notificaciones` | notificaciones-ms · `NotificacionListener` | `talleres360.notificaciones.dlq` |
-| `talleres360.documentos` (**direct**) | `comprobante.inscripcion` | `talleres360.comprobantes` | notificaciones-ms · `ComprobanteListener` | `talleres360.comprobantes.dlq` |
-| `talleres360.eventos` (**topic**) | `#` | `talleres360.auditoria` | talleres-ms · `AuditoriaListener` | `talleres360.auditoria.dlq` |
-| `talleres360.dlx` (**direct**) | `notificaciones` / `comprobantes` / `auditoria` / `no-enrutable` | las 4 DLQ | — (se inspeccionan / reprocesan) | — |
+| Tópico | Part. × répl. | Política | Clave | Productor | Consumer groups |
+|---|---|---|---|---|---|
+| `talleres360.solicitudes.eventos` | 3 × 3 | `delete`, 7 días, 1 GiB/partición, `min.insync.replicas=2`, lz4 | `tallerId` | talleres-ms | `talleres360-analitica` (3 consumidores) |
+| `talleres360.ocupacion.talleres` | 3 × 3 | `compact` (último estado por taller), `min.insync.replicas=2` | `tallerId` | analitica-ms | `talleres360-catalogo` (talleres-ms), `talleres360-alertas-ocupacion` (notificaciones-ms) |
+| `<tópico>.DLT` (×2) | 3 × 3 | `delete`, 14 días | la original | DeadLetterPublishingRecoverer | `talleres360-monitor-dlt` (analitica-ms) |
 
-Productores: `talleres-ms` publica `solicitud.creada|aprobada|rechazada`,
-`taller.publicado` y `comprobante.inscripcion`; `notificaciones-ms` publica
-`comprobante.emitido`; `rabbit-admin-ms` publica mensajes de prueba.
+**RabbitMQ vs Kafka en este sistema:** RabbitMQ sigue llevando comandos y
+avisos punto a punto (notificaciones, comprobantes); Kafka es el **registro
+de eventos reproducible** que alimenta la analítica en tiempo real y permite
+re-procesar la historia (reset de offsets).
 
-### Manejo de errores en los consumidores (ACK manual)
+### Garantías y manejo de errores
 
-| Resultado | Acción | Destino |
+| Lado | Configuración | Para qué |
 |---|---|---|
-| Procesado | `basicAck` | se elimina |
-| Mensaje inválido (no recuperable) | `basicNack(requeue=false)` | DLQ inmediata + log `ERROR` |
-| BD caída / error transitorio (recuperable) | `basicNack(requeue=true)` | reintento; al superar `x-delivery-limit=3` el broker lo manda a la DLQ |
-| Error inesperado | `basicNack(requeue=false)` | DLQ (evita bucles) |
-| Mensaje sin cola destino (productor) | `ReturnsCallback` | `talleres360.no-enrutables.dlq` + log `ERROR` |
-
-Las colas son **quorum** (replicadas en los 2 nodos) y los consumidores son
-**idempotentes** (`eventoId` / `solicitudId` únicos), porque un mensaje puede
-reentregarse.
+| Productor | `acks=all`, `enable.idempotence=true`, `retries=10` | no perder ni duplicar mensajes si cae un broker |
+| Tópico | `replication.factor=3`, `min.insync.replicas=2` | se sigue escribiendo con 1 broker caído, sin perder datos |
+| Consumidor | commit manual por registro (`ack-mode: record`), `read_committed` | at-least-once |
+| Consumidor | `ErrorHandlingDeserializer` | un JSON ilegible no bloquea la partición |
+| Consumidor | `DefaultErrorHandler` + backoff 1 s → 2 s → 4 s | reintento de errores transitorios |
+| Consumidor | `EventoInvalidoException` no reintentable | un evento inválido va directo al DLT |
+| Consumidor | `DeadLetterPublishingRecoverer` → `<tópico>.DLT` (misma partición) | nada se pierde; headers con el error |
+| Consumidor | tabla de `eventoId` procesados | idempotencia ante reentregas |
 
 ## Puesta en marcha
 
 ```bash
-# Local: clúster RabbitMQ + microservicios con H2
-cd rabbitmq && docker compose up -d          # UI: http://localhost:15672 y :15673 (admin/admin123)
-mvn -f backend/talleres-ms spring-boot:run   # 8080 (y 8081, 8082 para los otros dos)
+# Local: Kafka (3 ZK + 3 brokers) + Kafka UI
+cd kafka && cp .env.example .env
+docker compose up -d                                   # crea también los tópicos (servicio kafka-init)
+docker compose -f docker-compose.kafka-ui.yml up -d    # http://localhost:8090
+scripts/estado.sh                                      # brokers, tópicos, ISR, consumer groups y lag
 
 # AWS (Learner Lab con credenciales vigentes)
 cd terraform && terraform init && terraform apply
-terraform/scripts/publicar-ecs.sh            # build + push + redeploy de los 3 microservicios
+terraform/scripts/publicar-ecs.sh            # build + push + redeploy de los 5 microservicios
 terraform/scripts/deploy-frontend.sh         # build + deploy del front en Amplify
 ```
 
-Detalle en el README de cada carpeta.
+Usuarios de demostración (Cognito): `solicitante@duoc.cl`, `aprobador@duoc.cl`
+(ve la analítica) y `admin@duoc.cl` (además administra RabbitMQ y Kafka).
+
+Detalle en [`kafka/README.md`](kafka/README.md) y [`backend/README.md`](backend/README.md).

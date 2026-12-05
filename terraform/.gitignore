@@ -9,4 +9,4 @@ crash.log
 *.bak
 
 # Plan binario de terraform
-plan.out
+*.out

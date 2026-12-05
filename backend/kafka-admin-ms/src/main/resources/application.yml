@@ -1,0 +1,109 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: kafka-admin-ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    client-id: kafka-admin-ms
+    admin:
+      # Al arrancar crea los tópicos declarados que falten y CORRIGE la
+      # configuración de los existentes para que coincida con la política.
+      auto-create: true
+      modify-topic-configs: true
+      fail-fast: false              # el microservicio arranca aunque Kafka aún no esté listo
+      close-timeout: 10s
+      operation-timeout: 30s
+    # Productor de mensajes de prueba: texto tal cual (permite enviar JSON inválido a propósito).
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+    # Visor de mensajes: sin consumer group (assign manual), no confirma offsets.
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+      max-poll-records: 100
+
+# --- Política de tópicos de Talleres360 (misma que kafka/scripts/topicos.conf) ---
+kafka-admin:
+  timeout-segundos: 10
+  topicos:
+    - nombre: talleres360.solicitudes.eventos
+      particiones: 3
+      replicas: 3
+      configuracion:
+        cleanup.policy: delete
+        retention.ms: "604800000"          # 7 días: ventana de reproceso y analítica
+        retention.bytes: "1073741824"      # 1 GiB por partición como tope de disco
+        segment.ms: "86400000"
+        min.insync.replicas: "2"
+        compression.type: lz4
+    - nombre: talleres360.ocupacion.talleres
+      particiones: 3
+      replicas: 3
+      configuracion:
+        cleanup.policy: compact            # solo importa el último estado por taller
+        min.compaction.lag.ms: "60000"
+        segment.ms: "3600000"
+        delete.retention.ms: "86400000"
+        min.cleanable.dirty.ratio: "0.1"
+        min.insync.replicas: "2"
+    - nombre: talleres360.solicitudes.eventos.DLT
+      particiones: 3
+      replicas: 3
+      configuracion:
+        cleanup.policy: delete
+        retention.ms: "1209600000"         # 14 días para revisar los fallidos
+        min.insync.replicas: "2"
+    - nombre: talleres360.ocupacion.talleres.DLT
+      particiones: 3
+      replicas: 3
+      configuracion:
+        cleanup.policy: delete
+        retention.ms: "1209600000"
+        min.insync.replicas: "2"
+  # Configuraciones de tópico que la API deja crear / cambiar / restablecer.
+  claves-editables:
+    - cleanup.policy
+    - retention.ms
+    - retention.bytes
+    - segment.ms
+    - segment.bytes
+    - min.insync.replicas
+    - compression.type
+    - max.message.bytes
+    - min.compaction.lag.ms
+    - delete.retention.ms
+    - min.cleanable.dirty.ratio
+    - message.timestamp.type
+
+security:
+  cognito:
+    allowed-client-id: ${COGNITO_CLIENT_ID:placeholder-client-id}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    cl.duoc.talleres360: INFO
+    org.apache.kafka: WARN
