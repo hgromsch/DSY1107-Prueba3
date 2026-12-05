@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { analitica } from '../api.js'
 import { Demanda, Mensaje, Seccion, Vacio } from './comunes.jsx'
-import { fechaCorta } from '../formato.js'
+import { causaError, claseCorta, fechaCorta } from '../formato.js'
 
 const INTERVALO_MS = 3000
 
@@ -202,7 +202,7 @@ export function AnaliticaEnVivo() {
                                 {fallidos.map((f) => (
                                     <li key={f.id} className="fallido">
                                         <code>{f.topicoOrigen}-{f.particionOrigen}@{f.offsetOrigen}</code>
-                                        <span className="detalle">{f.tipoError}: {f.mensajeError}</span>
+                                        <span className="detalle">{claseCorta(f.tipoError)}: {causaError(f.mensajeError)}</span>
                                     </li>
                                 ))}
                             </ul>

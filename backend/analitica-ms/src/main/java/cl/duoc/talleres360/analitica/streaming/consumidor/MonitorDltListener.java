@@ -41,7 +41,14 @@ public class MonitorDltListener {
         if (tipo == null) {
             tipo = texto(registro, KafkaHeaders.DLT_EXCEPTION_FQCN);
         }
+        // Spring envuelve la causa en "Listener method '...' threw exception; <causa>": se guarda solo la causa.
         String mensaje = texto(registro, KafkaHeaders.DLT_EXCEPTION_MESSAGE);
+        if (mensaje != null && mensaje.contains("threw exception; ")) {
+            mensaje = mensaje.substring(mensaje.indexOf("threw exception; ") + "threw exception; ".length());
+        }
+        if (tipo != null && tipo.contains(".")) {
+            tipo = tipo.substring(tipo.lastIndexOf('.') + 1);
+        }
         log.warn("[DLT-MONITOR] {} <- {}-{}@{} clave={} causa={}", registro.topic(), topicoOrigen, particion,
                 offset, registro.key(), mensaje);
         fallidos.registrar(registro.topic(), topicoOrigen, particion, offset, registro.key(), tipo, mensaje,

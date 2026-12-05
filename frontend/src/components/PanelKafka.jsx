@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { kafka } from '../api.js'
 import { Mensaje, Seccion, Vacio } from './comunes.jsx'
-import { fechaCorta } from '../formato.js'
+import { causaError, fechaCorta } from '../formato.js'
 
 const TOPICO_VACIO = { nombre: '', particiones: 3, replicas: 3, cleanupPolicy: 'delete', retencionHoras: 168 }
 const MENSAJE_VACIO = { topico: 'talleres360.solicitudes.eventos', clave: '1', valor: 'esto no es JSON', cantidad: 1 }
@@ -198,8 +198,10 @@ export function PanelKafka() {
                                     <li key={`${m.particion}-${m.offset}`}>
                                         <span className="detalle">P{m.particion}@{m.offset} · clave {m.clave ?? '∅'} · {fechaCorta(m.timestamp)}</span>
                                         <code className="payload">{m.valor}</code>
-                                        {m.headers?.kafka_dlt_exception_message && (
-                                            <span className="alerta">↳ {m.headers.kafka_dlt_exception_message}</span>
+                                        {m.headers?.['kafka_dlt-exception-message'] && (
+                                            <span className="alerta">
+                                                ↳ desde {m.headers['kafka_dlt-original-topic']}-{m.headers['kafka_dlt-original-partition']}@{m.headers['kafka_dlt-original-offset']}: {causaError(m.headers['kafka_dlt-exception-message'])}
+                                            </span>
                                         )}
                                     </li>
                                 ))}
@@ -292,7 +294,7 @@ export function PanelKafka() {
                     </form>
                 </Seccion>
                 <Seccion titulo="Publicar mensaje de prueba"
-                         descripcion="Un valor que no es JSON (o un evento inválido) se reintenta 3 veces y termina en el Dead Letter Topic.">
+                         descripcion="Un valor que no es JSON o un evento inválido es un error permanente: no se reintenta y va directo al Dead Letter Topic (los errores transitorios sí se reintentan 3 veces: 1 s, 2 s, 4 s).">
                     <form className="formulario" onSubmit={(e) => { e.preventDefault(); ejecutar(() => kafka.publicar({ ...mensaje, cantidad: Number(mensaje.cantidad) }),
                         (r) => `${r.length} mensaje(s) → ${r.map((p) => `P${p.particion}@${p.offset}`).join(', ')}`) }}>
                         <select value={mensaje.topico} onChange={(e) => setMensaje({ ...mensaje, topico: e.target.value })}>

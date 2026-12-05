@@ -558,10 +558,11 @@ code {
 }
 
 .acciones-fila {
-    display: flex;
-    gap: .35rem;
-    justify-content: flex-end;
+    text-align: right;
+    white-space: nowrap;
 }
+
+.acciones-fila button + button { margin-left: .35rem; }
 
 .acciones-fila button {
     padding: .25rem .6rem;
@@ -762,7 +763,8 @@ code {
 .te-taller_publicado { background: var(--aviso-suave); color: var(--aviso); }
 
 .subtitulo { font-size: .95rem; margin: 1rem 0 .5rem; }
-.fallido { display: flex; flex-direction: column; gap: .15rem; }
+.fallido { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.fallido .detalle, .fallido code { overflow-wrap: anywhere; word-break: break-word; }
 
 .tabla tr.clicable { cursor: pointer; }
 .tabla tr.clicable:hover td { background: var(--primario-suave); }
