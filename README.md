@@ -39,21 +39,7 @@ kafka/                docker-compose.yml (3 ZK + 3 brokers), docker-compose.kafk
 rabbitmq/             docker-compose.yml del clúster RabbitMQ de 2 nodos
 terraform/            Toda la infraestructura AWS (Cognito, API Gateway, ECS, RDS, Amplify, EC2 RabbitMQ, EC2 Kafka)
 .github/workflows/    build (matriz de 5 microservicios) y deploy
-informe/              Informe técnico EP5 con evidencias
-presentacion/         Presentación EP6 (.pptx con notas del orador) y guion
 ```
-
-## Entregables
-
-| Evaluación | Archivo | Se regenera con |
-|---|---|---|
-| EP5 · informe técnico | [`informe/INFORME_EP5_Heinrich_Gromsch.docx`](informe/INFORME_EP5_Heinrich_Gromsch.docx) (+ `.pdf`) | `node informe/generar_informe.js` |
-| EP6 · presentación (notas del orador incluidas) | [`presentacion/PRESENTACION_EP6_Heinrich_Gromsch.pptx`](presentacion/PRESENTACION_EP6_Heinrich_Gromsch.pptx) | `node presentacion/generar_presentacion.js` |
-| EP6 · guion (tiempos, rúbrica, preguntas) | [`presentacion/GUION_EP6_Heinrich_Gromsch.docx`](presentacion/GUION_EP6_Heinrich_Gromsch.docx) | `node presentacion/generar_guion.js` |
-
-Las capturas de `informe/img/` son del despliegue real en AWS Academy; los diagramas
-salen de `informe/diagramas/*.html`. Los generadores usan los paquetes npm `docx` y
-`pptxgenjs` (más `react-icons` y `sharp` para los íconos).
 
 ## Arquitectura
 

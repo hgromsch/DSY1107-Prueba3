@@ -27,3 +27,7 @@ application-local.properties
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+
+# Entregables de la evaluación (se guardan fuera del repositorio)
+informe/
+presentacion/
